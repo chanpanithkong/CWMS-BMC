@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { BadgeCheck, Pencil, Plus, Search, ShieldCheck } from "lucide-react";
+import { BadgeCheck, Pencil, Plus, Search } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
+import { RbacMatrixPanel } from "@/components/rbac-matrix-panel";
 import { CommandForm, ErrorBox } from "@/components/records/form";
 import { apiFetch, post } from "@/lib/api";
 import { Badge, Button, Card, Input, Modal, PageHeader, PaginationBar, Select, Th, usePagination } from "@/components/ui";
@@ -199,30 +200,7 @@ function UsersPageInner() {
           <PaginationBar page={pager.page} totalPages={pager.totalPages} totalItems={pager.totalItems} pageSize={pager.pageSize} onPageChange={pager.setPage} onPageSizeChange={pager.setPageSize} />
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {roles.map((r) => (
-            <Card key={r.id} className="p-4">
-              <div className="mb-2 flex items-center justify-between">
-                <div>
-                  <div className="font-semibold khmer-safe">{roleName(r.id, r.name_en)}</div>
-                  <div className="text-xs text-muted-foreground khmer-safe">{r.code}</div>
-                </div>
-                {can("roles", "manage") && (
-                  <Button size="sm" variant="outline" onClick={() => setRoleEdit(JSON.parse(JSON.stringify(r)))}>
-                    <ShieldCheck className="h-3.5 w-3.5" /> {tr("Edit Permissions")}
-                  </Button>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-1">
-                {r.permissions.filter((p) => p.can_view || p.can_manage).map((p) => (
-                  <Badge key={p.module} tone="slate">
-                    {p.module}: {FLAGS.filter((f) => p[f.key]).map((f) => f.label).join("")}
-                  </Badge>
-                ))}
-              </div>
-            </Card>
-          ))}
-        </div>
+        <RbacMatrixPanel roles={roles} canEdit={can("roles", "manage")} onSaved={load} />
       )}
 
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? tr("Edit User") : tr("New User")}>

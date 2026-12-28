@@ -1,14 +1,17 @@
 import km from "@/lib/locales/km.json";
+import zh from "@/lib/locales/zh.json";
 
 /** The languages a person can choose. Another one also needs its word list in lib/locales and an entry in DICTIONARY. */
 export const LANGUAGES = [
   { code: "en", name: "English" },
   { code: "km", name: "ខ្មែរ" },
+  { code: "zh", name: "中文" },
 ] as const;
 
 export type Lang = (typeof LANGUAGES)[number]["code"];
 
 const KM = km as Record<string, string>;
+const ZH = zh as Record<string, string>;
 let current: Lang = "en";
 
 const KM_MONTHS = ["មករា", "កុម្ភៈ", "មីនា", "មេសា", "ឧសភា", "មិថុនា", "កក្កដា", "សីហា", "កញ្ញា", "តុលា", "វិច្ឆិកា", "ធ្នូ"];
@@ -30,7 +33,7 @@ export function formatDay(day: string | Date, lang: Lang = current, style: "shor
     short: { month: "short", day: "numeric" },
     full: { weekday: "short", month: "short", day: "numeric", year: "numeric" },
   };
-  return d.toLocaleDateString("en-US", options[style]);
+  return d.toLocaleDateString(lang === "zh" ? "zh-CN" : "en-US", options[style]);
 }
 
 /** "14:05", or with the day when it is not today. */
@@ -47,8 +50,11 @@ export function dayOf(at: Date = new Date()): string {
 /** Date and time of a record, the same in every browser: "26 Dec 2026, 14:05". */
 export function formatDateTime(iso: string, lang: Lang = current): string {
   const d = new Date(iso);
-  const month = lang === "km" ? KM_MONTHS[d.getMonth()] : d.toLocaleDateString("en-US", { month: "short" });
   const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  if (lang === "zh") {
+    return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${time}`;
+  }
+  const month = lang === "km" ? KM_MONTHS[d.getMonth()] : d.toLocaleDateString("en-US", { month: "short" });
   return `${d.getDate()} ${month} ${d.getFullYear()}, ${time}`;
 }
 
@@ -70,9 +76,10 @@ export function translate(
   vars?: Record<string, string | number | null | undefined>
 ): string {
   let out = text;
-  if (lang === "km") {
+  const table = lang === "km" ? KM : lang === "zh" ? ZH : null;
+  if (table) {
     const normalized = text.trim().toUpperCase().replace(/\s+/g, "_");
-    out = KM[text] ?? KM[text.trim()] ?? KM[normalized] ?? text;
+    out = table[text] ?? table[text.trim()] ?? table[normalized] ?? text;
   }
   if (vars) {
     out = out.replace(/\{(\w+)\}/g, (m, k) => (vars[k] ?? m) + "");
@@ -82,8 +89,9 @@ export function translate(
 
 export function tStatus(status: string, lang: Lang = current): string {
   const key = status.toUpperCase();
-  if (lang === "km" && KM[key]) {
-    return KM[key];
+  const table = lang === "km" ? KM : lang === "zh" ? ZH : null;
+  if (table && table[key]) {
+    return table[key];
   }
   if (key === "QR" || key === "SMS") return key;
   const words = status.replaceAll("_", " ");
@@ -133,6 +141,28 @@ export const DICTIONARY = {
       exportExcel: "ទាញយក Excel (.xlsx)",
       totalUsd: "សរុប (ដុល្លារ)",
       totalKhr: "សរុប (រៀល)",
+    },
+  },
+  zh: {
+    appTitle: "CWDS",
+    appSubtitle: "洗车与汽车美容管理系统",
+    searchPlaceholder: "搜索或跳转到页面 (Ctrl+K)...",
+    quickCreate: "快速新建",
+    logout: "退出登录",
+    nav: { dashboard: "仪表盘" },
+    common: {
+      add: "新建",
+      save: "保存",
+      cancel: "取消",
+      search: "搜索...",
+      loading: "正在加载数据...",
+      empty: "未找到记录",
+      actions: "操作",
+      status: "状态",
+      exportPdf: "导出 PDF",
+      exportExcel: "导出 Excel (.xlsx)",
+      totalUsd: "合计 (美元)",
+      totalKhr: "合计 (瑞尔)",
     },
   },
 } as const;

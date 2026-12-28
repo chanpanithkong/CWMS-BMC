@@ -50,7 +50,7 @@ interface AuthContextValue {
   branches: BranchOption[];
   activeBranchId: string;
   setActiveBranchId: (id: string) => void;
-  t: (typeof DICTIONARY)["en"] | (typeof DICTIONARY)["km"];
+  t: (typeof DICTIONARY)[Lang];
   tr: (text: string, vars?: Record<string, string | number | null | undefined>) => string;
   ts: (status: string) => string;
   can: (module: string, action?: string) => boolean;
@@ -115,7 +115,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const me = await apiFetch<UserProfile>("/auth/me");
       setUser(me);
-      if (me.preferred_lang === "km" || me.preferred_lang === "en") {
+      if (me.preferred_lang === "km" || me.preferred_lang === "en" || me.preferred_lang === "zh") {
         setLangState(me.preferred_lang);
       }
       await loadAuxContext();
@@ -129,8 +129,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("app.lang");
-      if (saved === "km" || saved === "en") setLangState(saved);
+      const cookieLang = document.cookie.match(/(?:^|;\s*)cwds_lang=(en|km|zh)\b/)?.[1] as Lang | undefined;
+      const saved = cookieLang || localStorage.getItem("app.lang");
+      if (saved === "km" || saved === "en" || saved === "zh") setLangState(saved);
     } catch {
       // ignore
     }

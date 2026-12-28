@@ -7,6 +7,7 @@ import { Activity, Banknote, Boxes, CalendarCheck, CarFront, CircleCheck, Circle
 import { useAuth } from "@/components/auth-provider";
 import { type Period, type PeriodReport, PerformanceCard, PeriodSwitch } from "@/components/performance-card";
 import { ErrorBox } from "@/components/records/form";
+import { DashboardSkeleton } from "@/components/skeletons";
 import { apiFetch, formatKHR, formatUSD } from "@/lib/api";
 import { formatDateTime } from "@/lib/i18n";
 import { NAV_GROUPS } from "@/lib/nav";
@@ -65,6 +66,7 @@ export default function DashboardPage() {
   }, [allowed, period, activeBranchId]);
 
   if (!allowed) return null;
+  if (data === null && !err) return <DashboardSkeleton />;
   const sells = data ? "revenue" in data.performance.totals : false;
   const mayDecide = data !== null && (data.tasks.length > 0 || can("qac", "manage") || can("gov", "manage"));
 

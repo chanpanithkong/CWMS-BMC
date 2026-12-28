@@ -632,7 +632,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <LanguageMenu align="left" />
         </div>
 
-        <nav className="scrollbar-thin flex-1 overflow-y-auto px-2 pt-3 pb-3">
+        <nav
+          ref={(el) => {
+            if (!el) return;
+            try {
+              const saved = sessionStorage.getItem("cwds.sidebar.scroll");
+              if (saved) el.scrollTop = Number(saved);
+            } catch {
+              // ignore
+            }
+          }}
+          onScroll={(e) => {
+            try {
+              sessionStorage.setItem("cwds.sidebar.scroll", String(e.currentTarget.scrollTop));
+            } catch {
+              // ignore
+            }
+          }}
+          className="scrollbar-thin flex-1 overflow-y-auto px-2 pt-3 pb-3"
+        >
           {visibleGroups.map((s) => {
             const open = narrow || !closedSections[s.key] || s.items.some((i) => i.href === current?.href);
             return (

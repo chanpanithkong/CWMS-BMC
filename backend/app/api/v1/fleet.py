@@ -284,7 +284,7 @@ async def create_authorization(ctx: Ctx, body: AuthorizationIn):
 
     if unit.vehicle_id != job.vehicle_id:
         raise conflict("VEHICLE_MISMATCH", "Fleet vehicle does not match the job vehicle", "រថយន្តក្រុមហ៊ុនមិនត្រូវគ្នានឹងរថយន្តនៃការងារទេ")
-    service_date = local(ctx.branch, job.created_at).date()
+    service_date = local(ctx.branch, ctx.now).date()
     check_unit_enrollment(unit, service_date)
 
     estimate = await ctx.db.get(Estimate, job.estimate_id)
@@ -343,7 +343,7 @@ async def approve_authorization(ctx: Ctx, row: Authorization):
     unit = await ctx.get(FleetUnit, row.fleet_unit_id, "Fleet vehicle", scoped=False)
     account = await ctx.get(FleetAccount, unit.account_id, "Fleet account", lock=True, scoped=False)
 
-    service_date = local(ctx.branch, job.created_at).date()
+    service_date = local(ctx.branch, ctx.now).date()
     check_unit_enrollment(unit, service_date)
     estimate = await ctx.db.get(Estimate, job.estimate_id)
     est_total = estimate.total if estimate else ZERO

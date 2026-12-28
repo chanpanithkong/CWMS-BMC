@@ -4,6 +4,7 @@ import io
 import os
 from typing import Any, Dict, List, Optional
 from fpdf import FPDF
+from fpdf.enums import XPos, YPos
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
@@ -19,18 +20,20 @@ def _create_fpdf(orientation: str = "P", format_spec: Any = "A4") -> tuple[FPDF,
     pdf.set_auto_page_break(auto=True, margin=12)
     font_name = "Helvetica"
 
-    # Attempt to register Khmer/Unicode TrueType font if bundled or present on OS
+    # Attempt to register Khmer/CJK/Unicode TrueType font if bundled or present on OS
     candidate_fonts = [
         os.path.join(os.path.dirname(__file__), "..", "assets", "NotoSansKhmer-Regular.ttf"),
         "/usr/share/fonts/truetype/noto/NotoSansKhmer-Regular.ttf",
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
         "C:/Windows/Fonts/LeelawUI.ttf",
+        "C:/Windows/Fonts/msyh.ttc",
         "C:/Windows/Fonts/arial.ttf",
     ]
     for fpath in candidate_fonts:
         if os.path.exists(fpath):
             try:
-                pdf.add_font("UniFont", "", fpath, uni=True)
-                pdf.add_font("UniFont", "B", fpath, uni=True)
+                pdf.add_font("UniFont", "", fpath)
+                pdf.add_font("UniFont", "B", fpath)
                 font_name = "UniFont"
                 break
             except Exception:
@@ -77,7 +80,7 @@ def render_document_pdf(
         html = f"""
         <html><head><meta charset="utf-8"><style>
         @page {{ size: {width_css} auto; margin: 10mm; }}
-        body {{ font-family: 'Noto Sans Khmer', 'Inter', sans-serif; font-size: 11px; color: #1e293b; }}
+        body {{ font-family: 'Noto Sans Khmer', 'Noto Sans CJK SC', 'Inter', sans-serif; font-size: 11px; color: #1e293b; }}
         h1 {{ font-size: 16px; margin: 0; color: #0f172a; }}
         .sub {{ color: #475569; margin-bottom: 10px; }}
         table {{ width: 100%; border-collapse: collapse; margin-top: 10px; }}
@@ -104,16 +107,16 @@ def render_document_pdf(
     usable_w = 64 if paper_size.upper() == "80MM" else (128 if paper_size.upper() == "A5" else 186)
 
     pdf.set_font(font_name, "B", 12 if paper_size.upper() == "80MM" else 15)
-    pdf.cell(usable_w, 7, _write_text(pdf, font_name, org_name), ln=True)
+    pdf.cell(usable_w, 7, _write_text(pdf, font_name, org_name), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     pdf.set_font(font_name, "", 8 if paper_size.upper() == "80MM" else 9)
     pdf.multi_cell(usable_w, 4.5, _write_text(pdf, font_name, org_info))
     pdf.ln(2)
 
     pdf.set_font(font_name, "B", 10 if paper_size.upper() == "80MM" else 12)
-    pdf.cell(usable_w, 6, _write_text(pdf, font_name, f"{title} ({subtitle})"), ln=True)
+    pdf.cell(usable_w, 6, _write_text(pdf, font_name, f"{title} ({subtitle})"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     pdf.set_font(font_name, "", 8.5 if paper_size.upper() == "80MM" else 9.5)
     for k, v in meta_lines:
-        pdf.cell(usable_w, 5, _write_text(pdf, font_name, f"{k}: {v}"), ln=True)
+        pdf.cell(usable_w, 5, _write_text(pdf, font_name, f"{k}: {v}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     pdf.ln(2)
 
     col_count = max(len(headers), 1)
@@ -133,12 +136,12 @@ def render_document_pdf(
     pdf.ln(3)
     pdf.set_font(font_name, "B", 8.5 if paper_size.upper() == "80MM" else 10)
     for k, v in totals:
-        pdf.cell(usable_w, 5.5, _write_text(pdf, font_name, f"{k}: {v}"), ln=True, align="R")
+        pdf.cell(usable_w, 5.5, _write_text(pdf, font_name, f"{k}: {v}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT, align="R")
 
     pdf.ln(4)
     pdf.set_font(font_name, "", 8)
     pdf.multi_cell(usable_w, 4.5, _write_text(pdf, font_name, f"{footer_note} | Generated: {datetime.now().strftime('%d/%m/%Y %H:%M')}"))
-    out = pdf.output(dest="S")
+    out = pdf.output()
     if isinstance(out, str):
         return out.encode("latin-1")
     return bytes(out)

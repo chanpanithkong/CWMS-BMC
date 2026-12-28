@@ -57,7 +57,7 @@ export const THIRD: Resource[] = [
     columns: [{ key: "invoice_id", label: "Bill", kind: "ref" }, { key: "locale", label: "Language", kind: "word" }, { key: "copy_no", label: "Print no.", kind: "number" }, { key: "created_at", label: "Time", kind: "datetime", from: "md" }, { key: "copy", label: "Marked as copy", kind: "bool", from: "md" }],
     create: {
       label: "Print receipt", verb: "generate", perm: "manage", fields: [
-        { key: "invoice_id", label: "Bill", kind: "ref", ref: "invoices", query: () => ({ status: "issued,settled" }), required: true, wide: true }, { key: "locale", label: "Language", kind: "select", options: ["both", "km", "en"], required: true }, { key: "paper", label: "Paper", kind: "select", options: ["80MM", "A5", "A4"], required: true }],
+        { key: "invoice_id", label: "Bill", kind: "ref", ref: "invoices", query: () => ({ status: "issued,settled" }), required: true, wide: true }, { key: "locale", label: "Language", kind: "select", options: ["both", "km", "en", "zh"], required: true }, { key: "paper", label: "Paper", kind: "select", options: ["80MM", "A5", "A4"], required: true }],
     },
     actions: [{ verb: "reprint", label: "Print copy", icon: Printer, when: () => true, text: "The copy shows the old values and says that it is a copy." }],
     extra: DocumentExtra,

@@ -333,7 +333,7 @@ async def post_credit(ctx: Ctx, row: Credit):
 # ------------------------------------------------------------------------------------------------ documents
 class Generate(Body):
     invoice_id: uuid.UUID
-    locale: str = Field("both", pattern="^(en|km|both)$")
+    locale: str = Field("both", pattern="^(en|km|zh|both)$")
     paper: str = Field("80MM", pattern="^(80MM|A5|A4)$")
 
 

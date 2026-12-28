@@ -432,5 +432,6 @@
   "CANCELLED": "已取消",
   "COMPLETED": "已完成",
   "OPEN": "进行中",
-  "CLOSED": "已关闭"
+  "CLOSED": "已关闭",
+  "Quick login (demo accounts)": "快捷登录（演示账户）"
 }

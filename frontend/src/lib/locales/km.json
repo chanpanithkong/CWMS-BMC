@@ -1309,5 +1309,16 @@
   "INVOICE": "វិក្កយបត្រ",
   "BILL_LINE": "ជួរវិក្កយបត្រ",
   "{n} min": "{n} នាទី",
-  "Type to search...": "វាយដើម្បីស្វែងរក..."
+  "Type to search...": "វាយដើម្បីស្វែងរក...",
+  "Backups need attention": "ការបម្រុងទុកត្រូវការពិនិត្យ",
+  "No backup was made in the last hour.": "គ្មានការបម្រុងទុកក្នុងមួយម៉ោងចុងក្រោយនេះទេ។",
+  "The database could not be saved.": "មិនអាចរក្សាទុកមូលដ្ឋានទិន្នន័យបានទេ។",
+  "The database does not answer.": "មូលដ្ឋានទិន្នន័យមិនឆ្លើយតបទេ។",
+  "The disk is almost full.": "ថាសជិតពេញហើយ។",
+  "The earlier backups could not be kept apart.": "មិនអាចរក្សាការបម្រុងទុកមុនៗដាច់ដោយឡែកបានទេ។",
+  "The pictures and documents could not be saved.": "មិនអាចរក្សាទុករូបភាព និងឯកសារបានទេ។",
+  "The saved file is not complete.": "ឯកសារដែលបានរក្សាទុកមិនពេញលេញទេ។",
+  "The backup folder is not connected.": "ថតបម្រុងទុកមិនបានភ្ជាប់ទេ។",
+  "The copy to the backup folder failed. Check that the disk is connected and has free space.": "ការចម្លងទៅថតបម្រុងទុកបរាជ័យ។ សូមពិនិត្យថាថាសបានភ្ជាប់ និងមានទំហំទំនេរ។",
+  "The practice restore failed.": "ការសាកល្បងស្ដារទិន្នន័យបរាជ័យ។"
 }

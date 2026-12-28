@@ -59,7 +59,6 @@ const WAYS = [["cash", Banknote], ["qr", QrCode], ["card", CreditCard], ["bank",
 function Bill({ job, shift, reload, openDrawer }: { job: Row; shift: Row | null; reload: () => void; openDrawer: () => void }) {
   const { tr, ts, can, exchangeRate } = useAuth();
   const [row, setRow] = useState<Row | null>(null);
-  const [deposits, setDeposits] = useState<Row[]>([]);
   const [way, setWay] = useState<string>("cash");
   const [currency, setCurrency] = useState("USD");
   const [amount, setAmount] = useState("");
@@ -70,7 +69,6 @@ function Bill({ job, shift, reload, openDrawer }: { job: Row; shift: Row | null;
     if (!invoiceId) return;
     const i = await apiFetch<Row>(`/invoices/${invoiceId}`);
     setRow(i);
-    setDeposits((await apiFetchPage<Row>(`/payments?status=verified&page_size=100`).catch(() => ({ data: [] as Row[] }))).data.filter((p) => p.booking_id && !p.invoice_id));
   }, [invoiceId]);
   useEffect(() => { load().catch((e) => setErr(e.message)); }, [load]);
   const act = useDo(() => { load().catch(() => undefined); reload(); });
@@ -80,6 +78,7 @@ function Bill({ job, shift, reload, openDrawer }: { job: Row; shift: Row | null;
       {can("bil", "create") ? <BigButton disabled={Boolean(act.busy)} onClick={() => act.run("bill", async () => { const i = await post<Row>("/invoices", { job_id: job.id }); await post(`/invoices/${i.id}/issue`); })}>{tr("Make the bill")}</BigButton> : <p className="text-sm text-muted-foreground khmer-safe">{tr("The cashier has not made the bill yet")}</p>}</Card>;
   }
   if (!row) return <Card className="p-4"><Loading err={err} /></Card>;
+  const deposits = ((row.deposits ?? []) as Row[]).filter((d) => d.status === "verified"); // of the booking of this visit
   const due = Number(row.balance);
   const riel = Math.ceil((due * exchangeRate) / 100) * 100;
   const pay = () => act.run("pay", async () => {
@@ -113,7 +112,7 @@ function Bill({ job, shift, reload, openDrawer }: { job: Row; shift: Row | null;
                 <BigButton disabled={!Number(amount) || (way !== "cash" && !ref.trim()) || Boolean(act.busy)} onClick={pay}>{way === "cash" ? tr("Take cash") : tr("Record payment")}</BigButton>
               </div>
             )}
-            {deposits.length > 0 && <div className="flex flex-wrap items-center gap-2 text-sm khmer-safe">{tr("Deposits that can be used")}: {deposits.filter((d) => d.customer_id === undefined || d.customer_id === row.customer_id).map((d) => <BigButton key={d.id} variant="outline" disabled={Boolean(act.busy)} onClick={() => act.run(d.id, () => post(`/payments/${d.id}/apply`, { invoice_id: row.id }))}>{money(d.amount, d.currency)} · {d.booking_label}</BigButton>)}</div>}
+            {deposits.length > 0 && <div className="flex flex-wrap items-center gap-2 text-sm khmer-safe">{tr("Deposits that can be used")}: {deposits.map((d) => <BigButton key={d.id} variant="outline" disabled={Boolean(act.busy)} onClick={() => act.run(d.id, () => post(`/payments/${d.id}/apply`, { invoice_id: row.id }))}>{money(d.amount, d.currency)} · {d.doc_no}</BigButton>)}</div>}
           </div>
         )}
         {waiting.map((p: Row) => (

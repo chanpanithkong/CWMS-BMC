@@ -48,9 +48,9 @@ export default function NotificationsPage() {
             <div>
               <div className="flex items-center gap-2">
                 <Badge tone={TONE[n.severity]} dot>{n.severity}</Badge>
-                <span className="font-medium">{n.title}</span>
+                <span className="font-medium">{tr(n.title.replace(/ \(\d{4}-\d\d-\d\d\)$/, ""))}</span>
               </div>
-              <p className="mt-1 text-sm text-muted-foreground">{n.message}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{tr(n.message)}</p>
               <p className="mt-1 text-xs text-muted-foreground">{formatDateTime(n.created_at)}</p>
             </div>
             <div className="flex shrink-0 gap-2">

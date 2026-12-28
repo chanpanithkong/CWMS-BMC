@@ -88,6 +88,8 @@ async def test_ac096_and_ac097_deposit_and_split_payment(desk):
     await desk.approve(job["id"])
     i = await desk.bill(job["id"])
     other = await billed(desk, "PK-WASH", promotions=(), pay=False)
+    offered = [[d["id"] for d in (await desk.get("cashier", f"/invoices/{x}"))["deposits"]] for x in (i["id"], other["invoice"]["id"])]
+    assert offered == [[b["deposit"]["id"]], []]  # the checkout offers a deposit to its own visit only
     await refuse("OTHER_VISIT", desk.post("cashier", f"/payments/{b['deposit']['id']}/apply", {"invoice_id": other["invoice"]["id"]}))
     await desk.post("cashier", f"/payments/{b['deposit']['id']}/apply", {"invoice_id": i["id"]})
     await refuse("INVALID_STATE", desk.post("cashier", f"/payments/{b['deposit']['id']}/apply", {"invoice_id": other["invoice"]["id"]}))

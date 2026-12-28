@@ -219,8 +219,8 @@ function NotificationsDropdown({
         collected.push({
           id: `ntf-${n.id}`,
           severity: n.severity,
-          title: n.title,
-          subtitle: n.message,
+          title: tr(n.title.replace(/ \(\d{4}-\d\d-\d\d\)$/, "")),
+          subtitle: tr(n.message),
           href: n.href || "/notifications",
         });
       }

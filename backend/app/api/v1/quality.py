@@ -219,11 +219,17 @@ class Release(Version):
 
 
 async def unpaid(ctx: Ctx, job_id: uuid.UUID) -> Optional[str]:
-    """None when the invoice is settled, otherwise what is missing."""
+    """None when the invoice is settled or covered by valid fleet authority (FR-069), otherwise what is missing."""
+    from app.api.v1.fleet import verify_fleet_release
+
     invoice = await ctx.one(select(Invoice).where(Invoice.job_id == job_id, Invoice.status != "voided"))
     if invoice is None or invoice.status == "draft":
         return "There is no invoice"
-    return None if invoice.balance <= 0 else f"{invoice.currency} {invoice.balance:,.2f} is open on {invoice.doc_no}"
+    if invoice.balance <= 0:
+        return None
+    if await verify_fleet_release(ctx, invoice):
+        return None
+    return f"{invoice.currency} {invoice.balance:,.2f} is open on {invoice.doc_no}"
 
 
 async def _gates(ctx: Ctx, row: Handover, out: dict) -> None:

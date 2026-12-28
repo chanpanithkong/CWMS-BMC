@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.v1 import auth, bay, billing, bkg, cat, crm, dashboard, governance, iam, intake, messaging as messaging_router, notifications, payments, production, quality, settings as settings_router, staff, stock, users
+from app.api.v1 import auth, bay, billing, bkg, cat, crm, dashboard, fleet, governance, iam, intake, memberships, messaging as messaging_router, notifications, payments, production, quality, settings as settings_router, staff, stock, users
 # __MODULE_ROUTER_IMPORTS__  (add: from app.api.v1 import customers, invoices, ...)
 from app.core.config import get_settings
 from app.core.database import AsyncSessionLocal, Base, engine
@@ -151,7 +151,7 @@ api_routers = [
     notifications.router,
     settings_router.router,
     messaging_router.router,
-    *(router for module in (iam, crm, cat, bay, bkg, intake, production, quality, stock, billing, payments, staff, governance) for router in module.routers),
+    *(router for module in (iam, crm, cat, bay, bkg, intake, production, quality, stock, memberships, billing, payments, fleet, staff, governance) for router in module.routers),
     # __MODULE_ROUTERS__
 ]
 for r in api_routers:

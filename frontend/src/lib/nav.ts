@@ -3,9 +3,9 @@
 // Khmer comes from lib/locales/km.json via tr(). `module` is a key of MODULES in backend app/core/rbac.py.
 import type { LucideIcon } from "lucide-react";
 import {
-  AlarmClock, ArrowLeftRight, BadgePercent, Bell, BookOpenText, Boxes, Building2, CalendarCheck, CalendarClock, CalendarPlus, CalendarRange, CalendarX, Camera, Car, CircleDollarSign, ClipboardCheck,
-  ClipboardList, ClockAlert, DoorOpen, FileBarChart, FileClock, FileMinus2, FilePlus2, FileText, HandCoins, KeyRound, LayoutDashboard, LayoutGrid, ListChecks, ListOrdered, MessageSquareText, Package, Printer, Radio,
-  Receipt, ReceiptText, Ruler, ScrollText, Settings, ShieldAlert, ShieldCheck, SprayCan, Tags, Ticket, Truck, Undo2, UserCheck, UserCog, Users, Wallet, Warehouse, Wrench, FileCheck2, MonitorSmartphone, TicketPercent, Contact,
+  AlarmClock, ArrowLeftRight, Award, BadgePercent, Bell, BookOpenText, Boxes, Building2, CalendarCheck, CalendarClock, CalendarPlus, CalendarRange, CalendarX, Camera, Car, CarFront, CircleDollarSign, ClipboardCheck,
+  ClipboardList, ClockAlert, CreditCard, DoorOpen, FileBarChart, FileClock, FileMinus2, FilePlus2, FileSpreadsheet, FileText, Gift, HandCoins, KeyRound, LayoutDashboard, LayoutGrid, ListChecks, ListOrdered, MessageSquareText, Package, Printer, Radio,
+  Receipt, ReceiptText, Ruler, ScrollText, Settings, ShieldAlert, ShieldCheck, SprayCan, Tags, Ticket, TicketCheck, Truck, Undo2, UserCheck, UserCog, Users, Wallet, Warehouse, Wrench, FileCheck2, MonitorSmartphone, TicketPercent, Contact,
 } from "lucide-react";
 
 export interface NavItem {
@@ -134,7 +134,26 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/bay/outages", label: "Closures", icon: CalendarX, module: "bay" },
     ],
   },
-  // __MODULE_NAV_GROUPS__  (Phase 2: memberships and fleet)
+  {
+    key: "memberships",
+    label: "Memberships and rewards",
+    items: [
+      { href: "/mem/plans", label: "Prepaid plans", icon: Gift, module: "mem" },
+      { href: "/mem/memberships", label: "Memberships", icon: CreditCard, module: "mem" },
+      { href: "/mem/redemptions", label: "Redemptions", icon: TicketCheck, module: "mem" },
+      { href: "/mem/points", label: "Loyalty points", icon: Award, module: "mem" },
+    ],
+  },
+  {
+    key: "fleet",
+    label: "Fleet accounts",
+    items: [
+      { href: "/flt/accounts", label: "Fleet accounts", icon: Building2, module: "flt" },
+      { href: "/flt/fleet-units", label: "Fleet vehicles", icon: CarFront, module: "flt" },
+      { href: "/flt/authorizations", label: "Fleet authorizations", icon: FileCheck2, module: "flt" },
+      { href: "/flt/statements", label: "Fleet statements", icon: FileSpreadsheet, module: "flt" },
+    ],
+  },
   {
     key: "control",
     label: "Records",
@@ -167,6 +186,8 @@ export const QUICK_ACTIONS: { href: string; label: string; module: string }[] = 
   { href: "/pay/payments?create=1", label: "New payment", module: "pay" },
   { href: "/inv/receipts?create=1", label: "New delivery", module: "inv" },
   { href: "/hr/rosters?create=1", label: "New duty", module: "hr" },
+  { href: "/mem/memberships?create=1", label: "New membership", module: "mem" },
+  { href: "/flt/accounts?create=1", label: "New fleet account", module: "flt" },
   { href: "/iam/users?create=1", label: "New User", module: "users" },
 ];
 
@@ -188,6 +209,9 @@ export const SEARCH_CODE_ROUTES: { code: string; href: string }[] = [
   { code: "RFD", href: "/pay/refunds" },
   { code: "SHF", href: "/pay/shifts" },
   { code: "INC", href: "/hr/incentives" },
+  { code: "MEM", href: "/mem/memberships" },
+  { code: "RDM", href: "/mem/redemptions" },
+  { code: "STM", href: "/flt/statements" },
 ];
 // First of these pages that the person may open gets every other search.
 export const SEARCH_FALLBACK_ROUTES: { href: string; module: string }[] = [

@@ -157,8 +157,8 @@ for _role, _grants in DEFAULT_RBAC_MATRIX.items():
 # These follow the person's own role. All other modules need a branch grant that is active now (FR-005, FR-006).
 NETWORK_MODULES = {*CORE_MODULES, "iam"}
 
-# Switched on in phase 2 (SRS section 24): plans, points and fleet credit
-LATER_MODULES = {"mem", "flt"}
+# Phase 2 (SRS section 24) is now enabled: plans, points and fleet credit
+LATER_MODULES: set[str] = set()
 
 # SEC-07: these roles sign in with a second factor
 PRIVILEGED_ROLES = {"SUPER_ADMIN", "SYSTEM_ADMINISTRATOR", "BRANCH_MANAGER", "FINANCE_OFFICER"}

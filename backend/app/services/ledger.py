@@ -3,6 +3,7 @@ from sqlalchemy import DDL, event
 
 from app.models.auth import AuditLog
 from app.models.custody import KeyEvent
+from app.models.memberships import Point
 from app.models.operations import StageEvent
 from app.models.stock import Movement
 
@@ -11,7 +12,7 @@ def _refuse(mapper, connection, target) -> None:
     raise RuntimeError(f"{target.__tablename__} is a ledger: add a correction instead")
 
 
-for _model in (AuditLog, KeyEvent, StageEvent, Movement):
+for _model in (AuditLog, KeyEvent, StageEvent, Movement, Point):
     event.listen(_model, "before_update", _refuse)
     event.listen(_model, "before_delete", _refuse)
     _name = _model.__tablename__

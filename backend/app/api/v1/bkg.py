@@ -222,6 +222,9 @@ async def cancel_booking(ctx: Ctx, row: Booking, body: Cancel):
     row.closing_reason, row.hold_until = body.reason, None
     ctx.touch(row)
     await release(ctx, await claims_of(ctx, row.id), body.reason)
+    from app.api.v1.memberships import release_booking_redemptions
+
+    await release_booking_redemptions(ctx, row.id, body.reason)
     await _plan_reminder(ctx, row)
     kept = [p for p in await deposits(ctx, row.id) if p.invoice_id is None and p.amount > p.refunded]
     row.deposit_decision = "none"

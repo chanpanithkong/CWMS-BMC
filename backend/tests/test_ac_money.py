@@ -327,7 +327,7 @@ async def test_every_report_runs(desk):
     await desk.collect(a["job"], "Chan Lina")
     for user in ("finance", "manager"):
         codes = [r["code"] for r in await desk.get(user, "/reports/catalogue")]
-        assert "RPT-01" in codes and "RPT-13" not in codes and "RPT-16" not in codes
+        assert "RPT-01" in codes and "RPT-13" in codes and "RPT-16" in codes
         for code in codes:
             r = await run_report(desk, code, user)
             full = await desk.get(user, f"/reports/{r['id']}")

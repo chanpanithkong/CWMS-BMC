@@ -14,12 +14,15 @@ TRANSITIONS: dict[str, dict[str, list[str]]] = {
     "handovers": {"draft": ["verified"], "verified": ["released"], "released": []},
     "incidents": {"open": ["resolved"], "resolved": []},
     "receipts": {"draft": ["posted"], "posted": ["reversed"], "reversed": []},
+    "memberships": {"pending": ["active"], "active": ["suspended", "expired"], "suspended": ["active"], "expired": []},
+    "redemptions": {"reserved": ["committed", "released"], "committed": [], "released": []},
     "invoices": {"draft": ["issued"], "issued": ["settled", "voided"], "settled": [], "voided": []},
     "credits": {"draft": ["approved"], "approved": ["posted"], "posted": []},
     "payments": {"draft": ["submitted"], "submitted": ["verified", "uncertain", "failed"], "uncertain": ["verified", "failed"], "verified": ["applied"],
                  "applied": [], "failed": []},
     "refunds": {"draft": ["approved"], "approved": ["submitted"], "submitted": ["paid", "uncertain"], "uncertain": ["paid", "failed"], "paid": [], "failed": []},
     "shifts": {"open": ["closed"], "closed": []},
+    "statements": {"draft": ["issued"], "issued": ["partial", "settled"], "partial": ["partial", "settled"], "settled": []},
     "incentives": {"draft": ["approved"], "approved": ["reversed"], "reversed": []},
 }
 

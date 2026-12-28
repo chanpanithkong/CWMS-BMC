@@ -127,7 +127,10 @@ async def create_invoice(ctx: Ctx, body: InvoiceIn):
         return have
     if job.status not in BILLABLE:
         raise conflict("INVALID_STATE", "Finish the work before the bill is made", "សូមបញ្ចប់ការងារមុនពេលធ្វើវិក្កយបត្រ")
-    row = await ctx.add(Invoice(branch_id=job.branch_id, job_id=job.id, customer_id=job.customer_id, status="draft", doc_no=None))
+    from app.api.v1.fleet import active_job_authorization
+
+    auth = await active_job_authorization(ctx, job.id)
+    row = await ctx.add(Invoice(branch_id=job.branch_id, job_id=job.id, customer_id=job.customer_id, authorization_id=auth.id if auth else None, status="draft", doc_no=None))
     await _fill(ctx, row, await ctx.db.get(Estimate, job.estimate_id))
     await invoices.log(ctx, "CREATE", row, new={"job": job.doc_no, "total": row.total})
     return row
@@ -147,6 +150,12 @@ async def issue_invoice(ctx: Ctx, row: Invoice):
     """Give it a number and freeze it."""
     must_be(row, "draft")
     job = await ctx.db.get(Job, row.job_id)
+    if row.authorization_id is None and job is not None:
+        from app.api.v1.fleet import active_job_authorization
+
+        auth = await active_job_authorization(ctx, job.id)
+        if auth is not None:
+            row.authorization_id = auth.id
     if row.estimate_id != job.estimate_id:
         await _fill(ctx, row, await ctx.db.get(Estimate, job.estimate_id))
     mine = await lines_of(ctx, row.id)

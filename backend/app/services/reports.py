@@ -1,4 +1,4 @@
-"""The reports of SRS section 20 for phase 1. RPT-13 (prepaid plans) and RPT-16 (fleet) come with phase 2.
+"""The reports of SRS section 20 (RPT-01 through RPT-19, including Phase 2 RPT-13 prepaid plans and RPT-16 fleet aging).
 
 Each report: which permission its source needs, its columns, and a function that returns the rows for some branches and local days.
 """
@@ -18,6 +18,8 @@ from app.models.auth import Branch, User
 from app.models.crm import Customer
 from app.models.custody import Check, Handover, Incident, Inspection, KeyCustody, Rework
 from app.models.finance import Credit, Invoice, InvoiceLine, Payment, Refund
+from app.models.fleet import FleetAccount, Statement
+from app.models.memberships import Membership, Plan, Redemption
 from app.models.operations import Allocation, Bay, Booking, Job, Outage, Stage, Ticket
 from app.models.people import Assignment, Incentive, Message, ProviderEvent, TimeEntry
 from app.models.stock import Movement, Product, Receipt
@@ -355,6 +357,56 @@ async def tender(s: Scope) -> Rows:
         x["refunds"] += r.amount
         x["net"] -= r.amount
     return [out[k] for k in sorted(out)]
+
+
+@report("RPT-13", "Prepaid liability", "បំណុលគម្រោងបង់ប្រាក់ជាមុន", "mem", "Sold prepaid plans, committed uses, remaining uses and deferred liability.", "គម្រោងដែលបានលក់ ការប្រើប្រាស់ និងសមតុល្យបំណុលបង់ជាមុន។",
+        [BRANCH, ("plan", "Plan", "គម្រោង", "text"), ("sold", "Sold", "បានលក់", "number"), ("used", "Used", "បានប្រើ", "number"), ("remaining", "Remaining", "នៅសល់", "number"),
+         ("earned", "Earned", "ចំណូលសម្រេច", "money"), ("deferred", "Deferred", "បំណុលនៅសល់", "money"), CURRENCY])
+async def prepaid_liability(s: Scope) -> Rows:
+    mems = await s.rows(Membership, Membership.activated_at, Membership.status.in_(("active", "suspended", "expired")))
+    reds = await s.group(Redemption, Redemption.membership_id, [m.id for _, m in mems], Redemption.status == "committed")
+    out: dict[tuple, dict[str, Any]] = {}
+    for b, m in mems:
+        code = str(m.snapshot.get("code", "PLAN"))
+        cur = str(m.snapshot.get("currency", "USD"))
+        inc = int(m.snapshot.get("included_count", 0))
+        price = Decimal(str(m.snapshot.get("price", "0")))
+        used = sum((r.units for r in reds.get(m.id, [])), 0)
+        rem = max(0, inc - used)
+        earned = round(price * Decimal(used) / Decimal(inc), 2) if inc else ZERO
+        deferred = max(ZERO, round(price - earned, 2))
+        x = out.setdefault((b.code, code, cur), {"branch": b.code, "plan": code, "currency": cur, "sold": 0, "used": 0, "remaining": 0, "earned": ZERO, "deferred": ZERO})
+        x["sold"] += inc
+        x["used"] += used
+        x["remaining"] += rem
+        x["earned"] += earned
+        x["deferred"] += deferred
+    return [out[k] for k in sorted(out)]
+
+
+@report("RPT-16", "Fleet aging", "អាយុកាលបំណុលក្រុមហ៊ុន", "flt", "Issued fleet statements with open balance and days past due date.", "របាយការណ៍ក្រុមហ៊ុនដែលនៅសល់សមតុល្យ និងចំនួនថ្ងៃហួសកំណត់។",
+        [BRANCH, ("account", "Account", "គណនី", "text"), ("statement", "Statement", "របាយការណ៍", "text"), ("due_date", "Due date", "ថ្ងៃផុតកំណត់", "date"),
+         ("total", "Total", "សរុប", "money"), ("settled", "Settled", "បានទូទាត់", "money"), ("open_amount", "Open", "នៅសល់", "money"), ("age_days", "Days past due", "ថ្ងៃហួសកំណត់", "number"), CURRENCY])
+async def fleet_aging(s: Scope) -> Rows:
+    rows = await s.rows(Statement, Statement.issued_at, Statement.status.in_(("issued", "partial")))
+    accts = await s.by_id(FleetAccount, [st.account_id for _, st in rows])
+    today = s.last
+    out: Rows = []
+    for b, st in rows:
+        open_amt = max(ZERO, st.total - st.settled)
+        age = max(0, (today - st.due_date).days) if st.due_date else 0
+        out.append({
+            "branch": b.code,
+            "account": accts[st.account_id].name if st.account_id in accts else "—",
+            "statement": st.doc_no,
+            "due_date": st.due_date.isoformat() if st.due_date else None,
+            "total": st.total,
+            "settled": st.settled,
+            "open_amount": open_amt,
+            "age_days": age,
+            "currency": st.currency,
+        })
+    return out
 
 
 @report("RPT-17", "Incentive statement", "របាយការណ៍ប្រាក់លើកទឹកចិត្ត", "hr", "Approved incentives and what was taken back.", "ប្រាក់លើកទឹកចិត្តដែលបានអនុម័ត និងដែលបានដកវិញ។",

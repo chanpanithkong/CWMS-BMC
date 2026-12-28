@@ -533,6 +533,29 @@ async def _sources(ctx: Ctx, branch_id: uuid.UUID, base: str) -> list[tuple[str,
         against = "201" if kind == "receipt" else "501"
         entry = [("130", "DR", value, cur or base), (against, "CR", value, cur or base)]
         out.append((f"movement:{m.id}", m.event_at, entry if m.delta > 0 else _opposite(entry)))
+    # EX-06 / EX-07: prepaid plan sales and committed wash redemptions
+    from app.models.memberships import Membership, Redemption
+
+    mems = await ctx.all(select(Membership).where(Membership.branch_id == branch_id, Membership.activated_at.is_not(None)))
+    for mem in mems:
+        price = cents(Decimal(str(mem.snapshot.get("price", "0"))), mem.snapshot.get("currency", base))
+        cur = mem.snapshot.get("currency", base)
+        if price > ZERO:
+            pay = await ctx.db.get(Payment, mem.payment_id) if mem.payment_id else None
+            acct = _tender(pay) if pay else "101"
+            out.append((f"membership:{mem.id}", mem.activated_at, [(acct, "DR", price, cur), ("220", "CR", price, cur)]))
+    reds = await ctx.all(select(Redemption).where(Redemption.branch_id == branch_id, Redemption.status == "committed", Redemption.committed_at.is_not(None)))
+    for red in reds:
+        mem = await ctx.db.get(Membership, red.membership_id)
+        if mem is None:
+            continue
+        inc = int(mem.snapshot.get("included_count", 0))
+        cur = mem.snapshot.get("currency", base)
+        price = Decimal(str(mem.snapshot.get("price", "0")))
+        if inc > 0 and price > ZERO:
+            earned = cents(price * Decimal(red.units) / Decimal(inc), cur)
+            if earned > ZERO:
+                out.append((f"redemption:{red.id}", red.committed_at, [("220", "DR", earned, cur), ("400", "CR", earned, cur)]))
     return out
 
 

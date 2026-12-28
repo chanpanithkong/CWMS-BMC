@@ -12,6 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.auth import Branch, User
 from app.models.catalogue import Package, PriceRate, Promotion, Service
+from app.models.fleet import FleetAccount
+from app.models.memberships import Plan
 from app.models.operations import Bay, Equipment
 from app.models.platform import Grant, Terminal
 from app.models.stock import Product, Standard
@@ -93,4 +95,9 @@ async def seed_demo(db: AsyncSession) -> None:
         for service, expected in uses.items():
             for size, factor in CLASSES.items():
                 db.add(Standard(product_id=product.id, service_id=services[service].id, class_code=size, expected=(expected * Decimal(factor)).quantize(Decimal("1")), status="published"))
+    # Phase 2 sample master data: 5-wash prepaid plan (SRS Section 8.2 / Appendix I) & sample fleet account
+    db.add(Plan(code="WASH5", revision=1, name="Five-Wash Prepaid Plan", name_km="គម្រោងលាងរថយន្ត ៥ ដង", benefit_service_id=services["WASH"].id,
+                included_count=5, valid_days=180, price=Decimal("40.00"), currency="USD", terms={"vehicle_specific": False}, status="published"))
+    db.add(FleetAccount(name="Mekong Express Fleet", credit_limit=Decimal("500.00"), currency="USD", terms_days=30, active=True, status="active",
+                        approved_by=users["finance"].id, approved_at=START))
     await db.flush()

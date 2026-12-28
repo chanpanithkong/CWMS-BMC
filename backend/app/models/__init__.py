@@ -27,7 +27,9 @@ from app.models.custody import (  # noqa: F401
     Check, Estimate, Handover, Incident, Inspection, KeyCustody, KeyEvent, Photo, Rework,
 )
 from app.models.stock import Movement, Product, Receipt, Standard  # noqa: F401
+from app.models.memberships import Membership, Plan, Point, Redemption  # noqa: F401
 from app.models.finance import Credit, Document, Invoice, InvoiceLine, Journal, Payment, Refund, Shift  # noqa: F401
+from app.models.fleet import Authorization, FleetAccount, FleetUnit, Statement  # noqa: F401
 from app.models.people import Assignment, Incentive, Message, ProviderEvent, ReportRun, Roster, TimeEntry  # noqa: F401
 # __MODULE_MODEL_IMPORTS__
 from sqlalchemy import CheckConstraint as _Check

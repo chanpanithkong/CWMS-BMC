@@ -1,6 +1,6 @@
-# Traceability — CWDS SRS
+﻿# Traceability â€” CWDS SRS
 
-Status: `todo` → `api` (backend + tests) → `ui` (page) → `done` (acceptance test passes).
+Status: `todo` â†’ `api` (backend + tests) â†’ `ui` (page) â†’ `done` (acceptance test passes).
 Update this file as each requirement is implemented. `O` (optional) requirements may be `deferred`.
 
 | Req ID | Prio | Module | Title | API | UI | AC / Tests | Status | Notes |

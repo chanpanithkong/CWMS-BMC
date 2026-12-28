@@ -536,6 +536,9 @@ async def approve_change(ctx: Ctx, row: Change, body: Approve):
     job = await ctx.get(Job, row.job_id, "Job", lock=True)
     must_be(job, "open", "active")
     offer = await ctx.db.get(Estimate, row.estimate_id)
+    from app.api.v1.fleet import revalidate_fleet_ceiling
+
+    await revalidate_fleet_ceiling(ctx, job, offer.total)
     await accept_exactly(ctx, offer, offer.revision, body.total, body.approved_by_ref, body.evidence_ref)
     mine = await ctx.all(select(Stage).where(Stage.job_id == job.id).order_by(Stage.sequence_no))
     class_code = (await ctx.db.get(Vehicle, job.vehicle_id)).class_code

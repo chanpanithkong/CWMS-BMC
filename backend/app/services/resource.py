@@ -29,6 +29,8 @@ from app.models.catalogue import Package, Service
 from app.models.crm import Custodian, Customer, Vehicle
 from app.models.custody import Check, Estimate, Inspection, KeyEvent
 from app.models.finance import Credit, Invoice, InvoiceLine, Payment, Refund, Shift
+from app.models.fleet import Authorization, FleetAccount, FleetUnit, Statement
+from app.models.memberships import Membership, Plan, Point, Redemption
 from app.models.operations import Bay, Booking, Equipment, Job, Stage, Ticket
 from app.models.people import Assignment, Incentive, Roster
 from app.models.platform import OperationKey, Terminal
@@ -82,7 +84,12 @@ NAMES: dict[str, tuple[type, Callable[[Any], str]]] = {
     "assignments": (Assignment, lambda a: f"{a.share.normalize():f}%"),
     "key_events": (KeyEvent, lambda k: k.tag),
     "receipts": (Receipt, lambda r: r.batch),
-    **{m.__tablename__: (m, lambda d: d.doc_no or "—") for m in (Booking, Job, Estimate, Invoice, Payment, Refund, Credit, Shift, Incentive)},
+    "plans": (Plan, lambda p: f"{p.code} v{p.revision} · {p.name}"),
+    "accounts": (FleetAccount, lambda a: a.name),
+    "fleet_units": (FleetUnit, lambda u: u.cost_centre),
+    "authorizations": (Authorization, lambda a: a.reference),
+    "points": (Point, lambda p: f"{p.delta:+d} pts"),
+    **{m.__tablename__: (m, lambda d: d.doc_no or "—") for m in (Booking, Job, Estimate, Invoice, Payment, Refund, Credit, Shift, Incentive, Membership, Redemption, Statement)},
 }
 
 

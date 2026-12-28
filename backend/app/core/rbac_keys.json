@@ -1,0 +1,79 @@
+{
+  "module_keys": {
+    "M01": [
+      "settings"
+    ],
+    "M02": [
+      "customers_vehicles"
+    ],
+    "M03": [
+      "services_pricing"
+    ],
+    "M04": [
+      "bays_equipment"
+    ],
+    "M05": [
+      "bookings_walk_in"
+    ],
+    "M06": [
+      "intake_key_custody"
+    ],
+    "M07": [
+      "wash_detailing_operations"
+    ],
+    "M08": [
+      "quality_collection"
+    ],
+    "M09": [
+      "consumables_purchasing"
+    ],
+    "M10": [
+      "memberships_rewards"
+    ],
+    "M11": [
+      "billing_checkout"
+    ],
+    "M12": [
+      "payments_reconciliation"
+    ],
+    "M13": [
+      "fleet_accounts"
+    ],
+    "M14": [
+      "staff_scheduling_incentives"
+    ],
+    "M15": [
+      "reports"
+    ]
+  },
+  "column_to_module": {
+    "IAM": "M01",
+    "CRM": "M02",
+    "CAT": "M03",
+    "BAY": "M04",
+    "BKG": "M05",
+    "INT": "M06",
+    "JOB": "M07",
+    "QAC": "M08",
+    "INV": "M09",
+    "MEM": "M10",
+    "BIL": "M11",
+    "PAY": "M12",
+    "FLT": "M13",
+    "HR": "M14",
+    "GOV": "M15"
+  },
+  "role_codes": {
+    "SA": "SUPER_ADMIN",
+    "ADM": "SYSTEM_ADMINISTRATOR",
+    "DESK": "SERVICE_ADVISER",
+    "MGR": "BRANCH_MANAGER",
+    "LEAD": "PRODUCTION_LEAD",
+    "QC": "QUALITY_INSPECTOR",
+    "STK": "INVENTORY_CONTROLLER",
+    "CASH": "CASHIER",
+    "FIN": "FINANCE_OFFICER",
+    "SYS": "SERVICE_WORKER",
+    "TECH": "WASH_AND_DETAILING_TECHNICIAN"
+  }
+}

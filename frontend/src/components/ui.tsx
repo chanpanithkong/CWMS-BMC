@@ -561,13 +561,19 @@ export function Badge({
   );
 }
 
+const TONES: Record<string, ReturnType<typeof statusTone>> = Object.fromEntries(
+  (
+    [
+      ["emerald", "active published verified assigned confirmed accepted acknowledged applied approved available collected completed delivered granted matched paid paired posted ready released recorded resolved settled sent done passed stored yes"],
+      ["blue", "admitted arrived called checking draft_ready in_progress issued offered open running scheduled submitted held reserved queued info"],
+      ["amber", "waiting paused rework uncertain unverified pending mismatch exception blocked warning draft overdue_soon"],
+      ["rose", "cancelled declined failed rejected overdue missed expired revoked voided conflict redacted withdrawn denied critical low reversed suspended out_of_service"],
+    ] as const
+  ).flatMap(([tone, words]) => words.split(" ").map((w) => [w, tone]))
+);
+
 export function statusTone(status: string): "slate" | "blue" | "emerald" | "amber" | "rose" | "indigo" {
-  const s = status.toUpperCase();
-  if (["PAID", "DELIVERED", "APPROVED", "COMPLETED", "RECEIVED", "READY_FOR_PICKUP", "PASS", "POSTED"].includes(s)) return "emerald";
-  if (["IN_PROGRESS", "CONFIRMED", "CHECKED_IN", "SENT", "CONVERTED"].includes(s)) return "blue";
-  if (["WAITING_FOR_PARTS", "PENDING_APPROVAL", "PARTIAL", "PARTIAL_RECEIVED", "ON_HOLD", "QUALITY_INSPECTION", "ATTENTION", "PENDING_SUPERVISOR_APPROVAL"].includes(s)) return "amber";
-  if (["CANCELLED", "REJECTED", "OVERDUE", "UNPAID", "NO_SHOW", "FAIL"].includes(s)) return "rose";
-  return "slate";
+  return TONES[status.toLowerCase()] ?? "slate";
 }
 
 export function Modal({
@@ -595,14 +601,14 @@ export function Modal({
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-      <div className={cn("w-full rounded-xl border border-border bg-card text-card-foreground shadow-xl max-h-[90vh] flex flex-col overflow-hidden", maxWidth)}>
+      <div role="dialog" aria-modal="true" aria-label={tr(title)} className={cn("w-full rounded-xl border border-border bg-card text-card-foreground shadow-xl max-h-[90vh] flex flex-col overflow-hidden", maxWidth)}>
         <div className="flex items-center justify-between border-b border-border bg-muted/50 px-6 py-4">
           <h3 className="text-lg font-semibold khmer-safe">{tr(title)}</h3>
           <Tooltip content={tr("Close (Esc)")} side="left">
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close"
+              aria-label={tr("Close")}
               className="grid size-8 cursor-pointer place-items-center rounded-lg border border-border bg-card text-muted-foreground shadow-sm transition-colors hover:bg-accent hover:text-foreground"
             >
               <X className="size-4" />

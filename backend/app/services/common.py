@@ -1,8 +1,9 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any, Dict, Iterable, Iterator, Optional
 import uuid
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.auth import AuditLog, DocumentSequence, SystemSetting
@@ -33,22 +34,17 @@ async def next_document_number(
         DocumentSequence.doc_type == doc_type,
         DocumentSequence.year == seq_year,
     )
-    try:
-        stmt_locked = stmt.with_for_update()
-        res = await db.execute(stmt_locked)
-    except Exception:
-        res = await db.execute(stmt)
-
-    seq = res.scalar_one_or_none()
+    seq = (await db.execute(stmt.with_for_update().execution_options(populate_existing=True))).scalar_one_or_none()
     if seq is None:
-        seq = DocumentSequence(doc_type=doc_type, year=seq_year, last_number=1)
-        db.add(seq)
-        await db.flush()
-        num = 1
-    else:
-        seq.last_number += 1
-        num = seq.last_number
-        await db.flush()
+        try:
+            async with db.begin_nested():  # two people can both need the first number of the year
+                db.add(DocumentSequence(doc_type=doc_type, year=seq_year, last_number=0))
+        except IntegrityError:
+            pass
+        seq = (await db.execute(stmt.with_for_update().execution_options(populate_existing=True))).scalar_one()
+    seq.last_number += 1
+    num = seq.last_number
+    await db.flush()
 
     pfx = prefix or doc_type
     if with_year:
@@ -69,6 +65,8 @@ async def record_audit_log(
     old_values: Optional[Dict[str, Any]] = None,
     new_values: Optional[Dict[str, Any]] = None,
     reason: Optional[str] = None,
+    branch_id: Optional[uuid.UUID] = None,
+    outcome: str = "done",
 ) -> AuditLog:
     """FR-010, BR-010, SEC-006: Append-only immutable audit trail."""
     entry = AuditLog(
@@ -82,6 +80,8 @@ async def record_audit_log(
         old_values=_json_safe(old_values),
         new_values=_json_safe(new_values),
         reason=reason,
+        branch_id=branch_id,
+        outcome=outcome,
     )
     db.add(entry)
     await db.flush()
@@ -97,7 +97,7 @@ def _json_safe(val: Any) -> Any:
         return [_json_safe(v) for v in val]
     if isinstance(val, Decimal):
         return str(val)
-    if isinstance(val, (uuid.UUID, datetime)):
+    if isinstance(val, (uuid.UUID, date)):
         return str(val)
     return val
 

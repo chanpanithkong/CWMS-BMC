@@ -10,8 +10,9 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config import get_settings
 from app.core.database import get_db
-from app.core.deps import CurrentUser, get_client_ip, get_current_user
+from app.core.deps import CurrentUser, get_client_ip, get_current_user, load_access
 from app.core.exceptions import AppException, not_found, unauthorized
+from app.core.rbac import PRIVILEGED_ROLES, SERVICE_ROLE
 from app.core.security import (
     build_totp_uri,
     change_token_fits,
@@ -73,27 +74,9 @@ def _serialize_user(user: User, perms: Dict[str, Dict[str, bool]]) -> Dict[str, 
         "branch_id": str(user.branch_id) if user.branch_id else None,
         "preferred_lang": user.preferred_lang,
         "mfa_enabled": user.mfa_enabled,
+        "mfa_setup_required": user.role.code in PRIVILEGED_ROLES and not user.mfa_enabled and get_settings().PRIVILEGED_MFA_REQUIRED,
         "permissions": perms,
     }
-
-
-def _extract_perms(role: Role) -> Dict[str, Dict[str, bool]]:
-    perms: Dict[str, Dict[str, bool]] = {}
-    for p in role.permissions:
-        perms[p.module] = {
-            "can_view": p.can_view,
-            "can_create": p.can_create,
-            "can_update": p.can_update,
-            "can_delete": p.can_delete,
-            "can_approve": p.can_approve,
-            "can_reject": p.can_reject,
-            "can_process": p.can_process,
-            "can_reverse": p.can_reverse,
-            "can_cancel": p.can_cancel,
-            "can_export": p.can_export,
-            "can_manage": p.can_manage,
-        }
-    return perms
 
 
 @router.post("/login")
@@ -148,6 +131,11 @@ async def login(
         await db.commit()
         raise unauthorized("INVALID_CREDS", "Account is deactivated")
 
+    if user.role.code == SERVICE_ROLE:  # SEC-10: integrations use `python -m app.service_token`, never this page
+        db.add(LoginHistory(user_id=user.id, username_attempted=payload.username, ip_address=ip, user_agent=ua, success=False, failure_reason="Service account"))
+        await db.commit()
+        raise AppException(403, "SERVICE_ACCOUNT", "Service accounts cannot sign in here", "គណនីសេវាប្រព័ន្ធមិនអាចចូលនៅទីនេះបានទេ")
+
     if user.mfa_enabled:
         if not payload.totp_code:
             return ok({"mfa_required": True, "username": user.username})
@@ -196,7 +184,7 @@ async def demo_accounts():
     """Buttons on the sign-in page of a test system. A real system answers with an empty list."""
     if not get_settings().ALLOW_DEMO_LOGINS:
         return ok([])
-    return ok([{"username": u, "password": p, "role": role, "name_en": en, "name_km": km} for u, p, role, en, km, _ in SEED_USERS])
+    return ok([{"username": u, "password": p, "role": role, "name_en": en, "name_km": km} for u, p, role, en, km, _ in SEED_USERS if role != SERVICE_ROLE])
 
 
 async def _audit(db: AsyncSession, request: Request, user: User, action: str) -> None:
@@ -205,7 +193,7 @@ async def _audit(db: AsyncSession, request: Request, user: User, action: str) ->
 
 
 async def _start_session(db: AsyncSession, user: User, request: Request, response: Response, username: str) -> Dict[str, Any]:
-    perms = _extract_perms(user.role)
+    perms, _, _ = await load_access(db, user)
     refresh_token, jti, expires_at = create_refresh_token(str(user.id))
     family_id = decode_token(refresh_token)["family"]
     db.add(RefreshToken(user_id=user.id, jti=jti, family_id=family_id, expires_at=expires_at))
@@ -271,7 +259,7 @@ async def refresh_access_token(
         await db.commit()
         raise unauthorized("ERR_TOKEN_EXPIRED", "User inactive")
 
-    perms = _extract_perms(user.role)
+    perms, _, _ = await load_access(db, user)
     new_access = _access_token(user, perms, stored.family_id)
     new_refresh, new_jti, new_exp = create_refresh_token(str(user.id), family_id=stored.family_id)
     db.add(RefreshToken(user_id=user.id, jti=new_jti, family_id=stored.family_id, expires_at=new_exp))

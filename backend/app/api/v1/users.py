@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any, List, Optional
 import uuid
@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
-from app.core.deps import CurrentUser, get_client_ip, require_permission
+from app.core.deps import CurrentUser, assert_second_factor, get_client_ip, require_permission
 from app.core.exceptions import conflict, forbidden, not_found
 from app.models.auth import AuditLog, LoginHistory, Role, RolePermission, User
 from app.schemas.common import ok
@@ -101,11 +101,70 @@ async def list_users(
             "job_title": u.job_title,
             "hourly_cost_usd": float(u.hourly_cost_usd),
             "specializations": u.specializations,
+            "mfa_enabled": u.mfa_enabled,
+            "verified_at": u.verified_at.isoformat() if u.verified_at else None,
             "last_login_at": u.last_login_at.isoformat() if u.last_login_at else None,
         }
         for u in users
     ]
     return ok(data, total=len(data))
+
+
+async def _find(db: AsyncSession, user_id: uuid.UUID) -> User:
+    user = (await db.execute(select(User).options(selectinload(User.role)).where(User.id == user_id))).scalar_one_or_none()
+    if not user:
+        raise not_found("User")
+    return user
+
+
+@router.get("/users/{user_id}")
+async def get_user(user_id: uuid.UUID, current_user: CurrentUser = Depends(require_permission("iam", "view")), db: AsyncSession = Depends(get_db)):
+    """API-IAM-010"""
+    u = await _find(db, user_id)
+    return ok({"id": str(u.id), "login": u.username, "display_name": u.full_name_en, "active": u.is_active, "mfa": u.mfa_enabled, "role_code": u.role.code,
+               "branch_id": str(u.branch_id) if u.branch_id else None, "verified_at": u.verified_at.isoformat() if u.verified_at else None})
+
+
+class DisableRequest(BaseModel):
+    reason: str = Field(..., min_length=3, max_length=300)
+
+
+@router.post("/users/{user_id}/disable")
+async def disable_user(user_id: uuid.UUID, payload: DisableRequest, request: Request,
+                       current_user: CurrentUser = Depends(require_permission("iam", "manage")), db: AsyncSession = Depends(get_db)):
+    """API-IAM-012, FR-003: the sessions end now, so the next request already fails."""
+    user = await _find(db, user_id)
+    _only_super_admin(current_user, user.role)
+    if user.id == current_user.id:
+        raise conflict("OWN_ACCOUNT", "You cannot disable your own account", "អ្នកមិនអាចបិទគណនីរបស់ខ្លួនឯងបានទេ")
+    user.is_active = False
+    await end_sessions(db, user.id)
+    await record_audit_log(db, user_id=current_user.id, role_code=current_user.role_code, client_ip=get_client_ip(request), endpoint=str(request.url.path),
+                           action="DISABLE", entity_type="User", entity_id=str(user.id), reason=payload.reason)
+    await db.commit()
+    return ok({"id": str(user.id), "active": False})
+
+
+@router.post("/users/{user_id}/verify")
+async def verify_user(user_id: uuid.UUID, request: Request, current_user: CurrentUser = Depends(require_permission("iam", "manage")), db: AsyncSession = Depends(get_db)):
+    """API-IAM-013: somebody checked who this person is."""
+    user = await _find(db, user_id)
+    if user.id == current_user.id:
+        raise conflict("OWN_ACCOUNT", "Somebody else has to verify your account", "ត្រូវឱ្យអ្នកផ្សេងផ្ទៀងផ្ទាត់គណនីរបស់អ្នក")
+    user.verified_at, user.verified_by = datetime.now(timezone.utc), current_user.id
+    await record_audit_log(db, user_id=current_user.id, role_code=current_user.role_code, client_ip=get_client_ip(request), endpoint=str(request.url.path),
+                           action="VERIFY", entity_type="User", entity_id=str(user.id))
+    await db.commit()
+    return ok({"id": str(user.id), "verified_at": user.verified_at.isoformat()})
+
+
+@router.get("/users/{user_id}/history")
+async def user_history(user_id: uuid.UUID, current_user: CurrentUser = Depends(require_permission("iam", "view")), db: AsyncSession = Depends(get_db)):
+    """API-IAM-014"""
+    rows = (await db.execute(select(AuditLog, User.full_name_en).outerjoin(User, User.id == AuditLog.user_id)
+                             .where(AuditLog.entity_type == "User", AuditLog.entity_id == str(user_id)).order_by(AuditLog.created_at.desc()).limit(200))).all()
+    return ok([{"id": str(a.id), "at": a.created_at.isoformat(), "actor": who, "action": a.action, "reason": a.reason, "outcome": a.outcome,
+                "old": a.old_values, "new": a.new_values} for a, who in rows])
 
 
 @router.post("/users", status_code=201)
@@ -176,6 +235,8 @@ async def update_user(
         raise not_found("User")
     _only_super_admin(current_user, user.role)
     if payload.role_id:
+        if payload.role_id != user.role_id:
+            assert_second_factor(current_user)
         new_role = await db.get(Role, payload.role_id)
         if not new_role:
             raise not_found("Role")
@@ -254,6 +315,7 @@ async def update_role_permissions(
     current_user: CurrentUser = Depends(require_permission("roles", "manage")),
     db: AsyncSession = Depends(get_db),
 ):
+    assert_second_factor(current_user)
     res = await db.execute(select(Role).options(selectinload(Role.permissions)).where(Role.id == role_id))
     role = res.scalar_one_or_none()
     if not role:

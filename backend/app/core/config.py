@@ -23,6 +23,17 @@ class Settings(BaseSettings):
     # Testing only: sign-in with the published passwords of SEED_USERS, and their list on the sign-in page
     ALLOW_DEMO_LOGINS: bool = False
 
+    # SEC-07 / FR-004: without a second factor nobody changes branches, grants or role permissions
+    PRIVILEGED_MFA_REQUIRED: bool = True
+
+    # Payment provider events are signed with this secret (SEC-14). Empty = every event is recorded as unverified.
+    PROVIDER_EVENT_SECRET: str = ""
+
+    # Customer messages (reminders, ready notices) go to this address of the approved SMS or chat adapter.
+    # Empty = they stay in the outbox with a reason, and staff can phone the customer.
+    CUSTOMER_MESSAGE_URL: str = ""
+    CUSTOMER_MESSAGE_SECRET: str = ""
+
     CORS_ORIGINS: List[str] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
@@ -33,10 +44,9 @@ class Settings(BaseSettings):
         "http://localhost",
     ]
 
-    DEFAULT_EXCHANGE_RATE_KHR: float = 4050.0
+    DEFAULT_EXCHANGE_RATE_KHR: float = 4000.0
     DEFAULT_VAT_RATE_PCT: float = 10.0
     KHR_ROUNDING_STEP: int = 100
-    CASH_CLOSING_TOLERANCE_USD: float = 2.00
 
     UPLOAD_DIR: str = "./uploads"
     MINIO_ENDPOINT: str = ""

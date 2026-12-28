@@ -2,14 +2,14 @@ import uuid
 from datetime import datetime, date
 from decimal import Decimal
 from typing import Any, Optional
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, Uuid, false as sa_false
+from sqlalchemy import Boolean, Date, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, Uuid, false as sa_false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
-from app.models.base import JSONType, TimestampMixin, UUIDMixin, utc_now
+from app.models.base import JSONType, TimestampMixin, UTCDateTime, UUIDMixin, VersionMixin, utc_now
 
 
-class Branch(Base, UUIDMixin, TimestampMixin):
+class Branch(Base, UUIDMixin, VersionMixin):
     __tablename__ = "branches"
 
     code: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
@@ -17,7 +17,12 @@ class Branch(Base, UUIDMixin, TimestampMixin):
     name_km: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
     address: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     phone: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
-    bay_count: Mapped[int] = mapped_column(Integer, default=8, nullable=False)
+    zone: Mapped[str] = mapped_column(String(40), default="Asia/Phnom_Penh", nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), default="USD", nullable=False)
+    # {"open": "08:00", "close": "18:00", "days": [0..6], Monday = 0}
+    hours: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict, nullable=False)
+    # Working rules of the branch; the names and defaults are in services/policy.py
+    policy: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
 
@@ -73,7 +78,9 @@ class User(Base, UUIDMixin, TimestampMixin):
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false(), nullable=False)
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     mfa_secret: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
-    last_login_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    verified_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
+    verified_by: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    last_login_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
 
     # Employee / HR fields (Module 3.15)
     employee_code: Mapped[Optional[str]] = mapped_column(String(25), unique=True, nullable=True)
@@ -94,9 +101,9 @@ class RefreshToken(Base, UUIDMixin):
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     jti: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
     family_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
     revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, nullable=False)
 
 
 class LoginHistory(Base, UUIDMixin):
@@ -108,7 +115,7 @@ class LoginHistory(Base, UUIDMixin):
     user_agent: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     success: Mapped[bool] = mapped_column(Boolean, nullable=False)
     failure_reason: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, nullable=False, index=True)
 
 
 class AuditLog(Base, UUIDMixin):
@@ -118,13 +125,16 @@ class AuditLog(Base, UUIDMixin):
     role_code: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
     client_ip: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     endpoint: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
-    action: Mapped[str] = mapped_column(String(30), nullable=False)
+    action: Mapped[str] = mapped_column(String(60), nullable=False)
     entity_type: Mapped[str] = mapped_column(String(60), nullable=False, index=True)
     entity_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, index=True)
     old_values: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONType, nullable=True)
     new_values: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONType, nullable=True)
     reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False, index=True)
+    # SRS table "audits": which branch, and whether the action was done or refused
+    branch_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid(as_uuid=True), ForeignKey("branches.id", ondelete="RESTRICT"), nullable=True, index=True)
+    outcome: Mapped[str] = mapped_column(String(20), default="done", server_default="done", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, nullable=False, index=True)
 
 
 class SystemSetting(Base, UUIDMixin, TimestampMixin):
@@ -143,7 +153,7 @@ class SystemSetting(Base, UUIDMixin, TimestampMixin):
     timezone: Mapped[str] = mapped_column(String(40), default="Asia/Phnom_Penh", nullable=False)
     primary_currency: Mapped[str] = mapped_column(String(5), default="USD", nullable=False)
     secondary_currency: Mapped[str] = mapped_column(String(5), default="KHR", nullable=False)
-    exchange_rate_khr: Mapped[Decimal] = mapped_column(Numeric(12, 4), default=Decimal("4050.0000"), nullable=False)
+    exchange_rate_khr: Mapped[Decimal] = mapped_column(Numeric(12, 4), default=Decimal("4000.0000"), nullable=False)
     vat_rate_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=Decimal("10.00"), nullable=False)
     khr_rounding_step: Mapped[int] = mapped_column(Integer, default=100, nullable=False)
     print_template_default: Mapped[str] = mapped_column(String(20), default="A4", nullable=False)
@@ -156,7 +166,7 @@ class DocumentSequence(Base, UUIDMixin):
     __tablename__ = "document_sequences"
     __table_args__ = (UniqueConstraint("doc_type", "year", name="uq_doc_type_year"),)
 
-    doc_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    doc_type: Mapped[str] = mapped_column(String(40), nullable=False)
     year: Mapped[int] = mapped_column(Integer, nullable=False)
     last_number: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
@@ -190,7 +200,7 @@ class BackgroundJobRun(Base, UUIDMixin):
     job_name: Mapped[str] = mapped_column(String(60), nullable=False, index=True)
     status: Mapped[str] = mapped_column(String(20), default="SUCCESS", nullable=False)
     summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
-    ran_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False, index=True)
+    ran_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now, nullable=False, index=True)
 
 
 class Tenant(Base, UUIDMixin, TimestampMixin):
@@ -225,4 +235,4 @@ class Notification(Base, UUIDMixin, TimestampMixin):
     entity_type: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
     entity_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     is_read: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
-    read_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    read_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)

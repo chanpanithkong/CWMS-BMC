@@ -67,7 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   // Starts in English like the page from the server; reading the saved language here would make the two differ.
   const [lang, setLangState] = useState<Lang>("en");
-  const [exchangeRate, setExchangeRate] = useState<number>(4050);
+  const [exchangeRate, setExchangeRate] = useState<number>(4000);
   const [branches, setBranches] = useState<BranchOption[]>([]);
   const [activeBranchId, setActiveBranchIdState] = useState<string>(() => {
     if (typeof window !== "undefined") {
@@ -184,7 +184,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (user.role_code === "SUPER_ADMIN") return true;
       const mod = user.permissions?.[module];
       if (!mod) return false;
-      if (mod.can_manage) return true;
       const key = `can_${action}`;
       return Boolean(mod[key]);
     },

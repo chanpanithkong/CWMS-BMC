@@ -21,7 +21,7 @@ import {
   Coins,
   UserCheck,
 } from "lucide-react";
-import { NAV_GROUPS, QUICK_ACTIONS, SEARCH_FALLBACK_ROUTE, SEARCH_PREFIX_ROUTES } from "@/lib/nav";
+import { NAV_GROUPS, QUICK_ACTIONS, SEARCH_CODE_ROUTES, SEARCH_FALLBACK_ROUTES } from "@/lib/nav";
 import { type BranchOption, useAuth } from "@/components/auth-provider";
 import { apiFetch } from "@/lib/api";
 import { LanguageMenu } from "@/components/language-menu";
@@ -593,10 +593,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const q = cmdQuery.trim();
     if (!q) return;
     setCmdOpen(false);
-    const pref = SEARCH_PREFIX_ROUTES.find((r) => q.toUpperCase().startsWith(r.prefix.toUpperCase()));
-    if (pref) router.push(`${pref.href}?q=${encodeURIComponent(q)}`);
+    const code = SEARCH_CODE_ROUTES.find((r) => q.toUpperCase().split("-").includes(r.code));
+    const list = SEARCH_FALLBACK_ROUTES.find((r) => can(r.module));
+    if (code) router.push(`${code.href}?q=${encodeURIComponent(q)}`);
     else if (filteredCmdItems.length > 0 && !q.includes(" ")) router.push(filteredCmdItems[0].href);
-    else router.push(`${SEARCH_FALLBACK_ROUTE}?q=${encodeURIComponent(q)}`);
+    else if (list) router.push(`${list.href}?q=${encodeURIComponent(q)}`);
   };
 
   return (

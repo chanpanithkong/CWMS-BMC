@@ -38,6 +38,8 @@ KINDS = ("telegram", "webhook", "sms", "email")
 # notify(category="stock", ...) adds its key here.
 CATEGORIES: dict[str, str] = {
     "general": "General alerts",
+    "stock": "Low stock",
+    "operations": "Delays and decisions",
     # __ALERT_CATEGORIES__
 }
 DEFAULT_CATEGORIES = list(CATEGORIES)

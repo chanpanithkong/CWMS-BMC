@@ -33,6 +33,17 @@ export function formatDay(day: string | Date, lang: Lang = current, style: "shor
   return d.toLocaleDateString("en-US", options[style]);
 }
 
+/** "14:05", or with the day when it is not today. */
+export function formatTime(iso: string): string {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+/** The day of a moment in local time as "2026-12-28", for date fields and filters. */
+export function dayOf(at: Date = new Date()): string {
+  return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
+}
+
 /** Date and time of a record, the same in every browser: "26 Dec 2026, 14:05". */
 export function formatDateTime(iso: string, lang: Lang = current): string {
   const d = new Date(iso);
@@ -74,7 +85,9 @@ export function tStatus(status: string, lang: Lang = current): string {
   if (lang === "km" && KM[key]) {
     return KM[key];
   }
-  return status.replaceAll("_", " ");
+  if (key === "QR" || key === "SMS") return key;
+  const words = status.replaceAll("_", " ");
+  return /^[a-z]/.test(words) ? words.charAt(0).toUpperCase() + words.slice(1) : words;
 }
 
 export const DICTIONARY = {

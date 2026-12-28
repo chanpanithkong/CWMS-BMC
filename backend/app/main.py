@@ -8,14 +8,16 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.v1 import auth, dashboard, messaging as messaging_router, notifications, settings as settings_router, users
+from app.api.v1 import auth, bay, billing, bkg, cat, crm, dashboard, governance, iam, intake, messaging as messaging_router, notifications, payments, production, quality, settings as settings_router, staff, stock, users
 # __MODULE_ROUTER_IMPORTS__  (add: from app.api.v1 import customers, invoices, ...)
 from app.core.config import get_settings
 from app.core.database import AsyncSessionLocal, Base, engine
 from app.core.exceptions import AppException
 from app.services.backups import check_backups
+from app.services.housekeeping import run_housekeeping
 from app.services.messaging import run_messaging
 from app.services.seed import seed_initial_data
+import app.services.ledger  # noqa: F401  (protects the audit log and the ledgers)
 from app.services.storage_service import visitor_address
 import app.models  # noqa: F401  (registers every table on Base.metadata)
 
@@ -36,7 +38,8 @@ async def _housekeeping_loop() -> None:
             try:
                 async with AsyncSessionLocal() as db:
                     await check_backups(db, datetime.now(timezone.utc))
-                    # __HOUSEKEEPING_JOBS__
+                await run_housekeeping(AsyncSessionLocal)
+                # __HOUSEKEEPING_JOBS__
             except Exception as exc:  # pragma: no cover
                 logger.warning("Background housekeeping iteration failed: %s", exc)
             await asyncio.sleep(interval)
@@ -148,6 +151,7 @@ api_routers = [
     notifications.router,
     settings_router.router,
     messaging_router.router,
+    *(router for module in (iam, crm, cat, bay, bkg, intake, production, quality, stock, billing, payments, staff, governance) for router in module.routers),
     # __MODULE_ROUTERS__
 ]
 for r in api_routers:

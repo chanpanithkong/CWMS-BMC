@@ -96,6 +96,10 @@ async def update_settings(
 
 
 @router.get("/branches")
-async def list_branches(db: AsyncSession = Depends(get_db), _: CurrentUser = Depends(get_current_user)):
-    rows = (await db.execute(select(Branch).where(Branch.is_active == True).order_by(Branch.code))).scalars().all()  # noqa: E712
+async def list_branches(db: AsyncSession = Depends(get_db), current_user: CurrentUser = Depends(get_current_user)):
+    """The branches this person works in, for the menu at the top of the screen."""
+    stmt = select(Branch).where(Branch.is_active.is_(True)).order_by(Branch.code)
+    if not current_user.is_super:
+        stmt = stmt.where(Branch.id.in_(list(current_user.branches)))
+    rows = (await db.execute(stmt)).scalars().all()
     return ok([{"id": str(b.id), "code": b.code, "name_en": b.name_en, "name_km": b.name_km} for b in rows])

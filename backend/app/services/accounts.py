@@ -9,7 +9,7 @@ from app.core.security import hash_password, validate_password_strength, verify_
 from app.models.auth import RefreshToken, User
 from app.services.seed import SEED_USERS
 
-DEMO_PASSWORDS = {row[1] for row in SEED_USERS}
+DEMO_PASSWORDS = {row[1] for row in SEED_USERS if row[1]}
 
 
 def set_password(user: User, password: str, temporary: bool) -> None:

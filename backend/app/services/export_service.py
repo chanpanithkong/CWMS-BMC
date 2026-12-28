@@ -1,6 +1,7 @@
+from datetime import datetime
+from html import escape
 import io
 import os
-from datetime import datetime
 from typing import Any, Dict, List, Optional
 from fpdf import FPDF
 from openpyxl import Workbook
@@ -60,6 +61,12 @@ def render_document_pdf(
     try:
         import weasyprint  # type: ignore
 
+        # Names come from people: without escaping a customer called "<img src=...>" would become part of the page
+        title, subtitle, org_name, org_info, footer_note = (escape(str(x or "")) for x in (title, subtitle, org_name, org_info, footer_note))
+        headers = [escape(str(h)) for h in headers]
+        rows = [[escape(str(c if c is not None else "")) for c in row] for row in rows]
+        meta_lines = [(escape(str(k)), escape(str(v))) for k, v in meta_lines]
+        totals = [(escape(str(k)), escape(str(v))) for k, v in totals]
         rows_html = "".join(
             "<tr>" + "".join(f"<td>{c}</td>" for c in row) + "</tr>" for row in rows
         )
